@@ -133,7 +133,7 @@ Then open: `http://localhost:5000`
 
 ## 👨‍🎓 Submitted By
 
-- **Course**: Artificial Intelligence (AI)
-- **Project Type**: Course Project
+- **Course**: Automated Software Testing (AST)
+- **Project Type**: Testing Project
 
 ---
