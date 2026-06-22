@@ -1,0 +1,180 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+  <title>Create Account — House Price Prediction System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='auth.css') }}"/>
+</head>
+<body class="single-page">
+
+<div class="single-box">
+
+  <div class="single-brand">
+    <div class="s-logo">H</div>
+    <div>
+      <div class="s-name">House Price Prediction System</div>
+    </div>
+  </div>
+
+  <h2 class="single-title">Create Your Account</h2>
+  <p class="single-subtitle">Sign up to access the prediction dashboard</p>
+
+  <div class="alert-box hidden" id="alertBox">
+    <div class="alert-icon" id="alertIcon">!</div>
+    <span id="alertMsg"></span>
+  </div>
+
+  <form id="registerForm" novalidate>
+
+    <div class="field-group">
+      <label class="field-label">Full Name</label>
+      <input type="text" name="full_name" id="nameInput"
+             class="field-input"
+             placeholder="Enter your full name"
+             autocomplete="name" required/>
+      <div class="field-error" id="nameError"></div>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">Email Address</label>
+      <input type="email" name="email" id="emailInput"
+             class="field-input"
+             placeholder="Enter your email address"
+             autocomplete="email" required/>
+      <div class="field-error" id="emailError"></div>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">Password</label>
+      <div class="pass-wrap">
+        <input type="password" name="password" id="passInput"
+               class="field-input"
+               placeholder="Create a secure password"
+               autocomplete="new-password" required/>
+        <button type="button" class="pass-toggle" onclick="togglePass('passInput')">Show</button>
+      </div>
+      <div class="strength-row" id="strengthRow" style="display:none">
+        <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+        <span class="strength-text" id="strengthText"></span>
+      </div>
+      <div class="field-error" id="passError"></div>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">Confirm Password</label>
+      <div class="pass-wrap">
+        <input type="password" name="confirm_password" id="confirmInput"
+               class="field-input"
+               placeholder="Re-enter your password"
+               autocomplete="new-password" required/>
+        <button type="button" class="pass-toggle" onclick="togglePass('confirmInput')">Show</button>
+      </div>
+      <div class="field-error" id="confirmError"></div>
+    </div>
+
+    <button type="submit" class="btn-submit" id="submitBtn">
+      Create Account
+    </button>
+
+  </form>
+
+  <div class="divider"><span>or</span></div>
+
+  <p class="switch-link">
+    Already have an account?
+    <a href="{{ url_for('login') }}">Sign In</a>
+  </p>
+
+</div>
+
+<script>
+  function togglePass(id) {
+    const inp = document.getElementById(id);
+    const btn = inp.nextElementSibling;
+    inp.type = inp.type === "password" ? "text" : "password";
+    btn.textContent = inp.type === "password" ? "Show" : "Hide";
+  }
+
+  function showAlert(msg, type) {
+    const box = document.getElementById("alertBox");
+    document.getElementById("alertIcon").textContent = type === "success" ? "✓" : "!";
+    document.getElementById("alertMsg").textContent  = msg;
+    box.className = "alert-box " + type;
+  }
+
+  document.getElementById("passInput").addEventListener("input", function() {
+    const val = this.value;
+    const row = document.getElementById("strengthRow");
+    if (!val) { row.style.display = "none"; return; }
+    row.style.display = "flex";
+    let score = 0;
+    if (val.length >= 6)          score++;
+    if (val.length >= 10)         score++;
+    if (/[A-Z]/.test(val))        score++;
+    if (/[0-9]/.test(val))        score++;
+    if (/[^A-Za-z0-9]/.test(val)) score++;
+    const levels = [
+      { w:"20%",  c:"#ef4444", t:"Very Weak"   },
+      { w:"40%",  c:"#f97316", t:"Weak"         },
+      { w:"60%",  c:"#eab308", t:"Fair"         },
+      { w:"80%",  c:"#22c55e", t:"Strong"       },
+      { w:"100%", c:"#06b6d4", t:"Very Strong"  },
+    ];
+    const lvl = levels[Math.min(score, 4)];
+    document.getElementById("strengthFill").style.width      = lvl.w;
+    document.getElementById("strengthFill").style.background = lvl.c;
+    document.getElementById("strengthText").textContent      = lvl.t;
+    document.getElementById("strengthText").style.color      = lvl.c;
+  });
+
+  document.getElementById("registerForm").addEventListener("submit", async function(e) {
+    e.preventDefault();
+    ["nameError","emailError","passError","confirmError"].forEach(id => {
+      document.getElementById(id).textContent = "";
+    });
+
+    const name    = document.getElementById("nameInput").value.trim();
+    const email   = document.getElementById("emailInput").value.trim();
+    const pass    = document.getElementById("passInput").value;
+    const confirm = document.getElementById("confirmInput").value;
+
+    let valid = true;
+    if (!name)  { document.getElementById("nameError").textContent  = "Full name is required."; valid = false; }
+    if (!email) { document.getElementById("emailError").textContent = "Email is required."; valid = false; }
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      document.getElementById("emailError").textContent = "Enter a valid email address."; valid = false;
+    }
+    if (!pass || pass.length < 6) {
+      document.getElementById("passError").textContent = "Password must be at least 6 characters."; valid = false;
+    }
+    if (pass !== confirm) {
+      document.getElementById("confirmError").textContent = "Passwords do not match."; valid = false;
+    }
+    if (!valid) return;
+
+    const btn = document.getElementById("submitBtn");
+    btn.disabled = true; btn.textContent = "Creating account...";
+
+    try {
+      const fd   = new FormData(this);
+      const res  = await fetch("/register", { method: "POST", body: fd });
+      const data = await res.json();
+      if (data.status === "error") {
+        showAlert(data.message, "error");
+      } else if (data.status === "otp_sent") {
+        showAlert(data.message, "success");
+        setTimeout(() => window.location.href = data.redirect, 1400);
+      }
+    } catch {
+      showAlert("Network error. Please try again.", "error");
+    } finally {
+      btn.disabled = false; btn.textContent = "Create Account";
+    }
+  });
+</script>
+</body>
+</html>

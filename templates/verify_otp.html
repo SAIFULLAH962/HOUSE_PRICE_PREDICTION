@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+  <title>Verify OTP - House price predict System </title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='auth.css') }}"/>
+</head> 
+<script>
+  window.history.forward();
+  function noBack() {
+    window.history.forward();
+  }
+  window.onload = noBack;
+  window.onpageshow = function(evt) {
+    if (evt.persisted) noBack();
+  }
+   window.onunload = function() {};
+</script>
+<body class="single-page">
+
+<div class="single-box">
+
+  <div class="single-brand">
+    <div class="s-logo">H</div>
+    <div>
+      <div class="s-name">House price prdiction </div>
+      <div class="s-sub">House Price Prediction System</div>
+    </div>
+  </div>
+
+  <h2 class="single-title">Enter OTP Code</h2>
+  <p class="single-subtitle">A 6-digit code has been sent to your email</p>
+  <div class="email-badge">{{ email }}</div>
+
+  <div class="alert-box hidden" id="alertBox">
+    <div class="alert-icon" id="alertIcon">!</div>
+    <span id="alertMsg"></span>
+  </div>
+
+  <form id="otpForm" novalidate>
+    <div class="otp-grid">
+      {% for i in range(1, 7) %}
+      <input type="text" name="d{{ i }}" id="d{{ i }}"
+             class="otp-cell" maxlength="1"
+             inputmode="numeric" pattern="[0-9]"
+             autocomplete="off" required/>
+      {% endfor %}
+    </div>
+
+    <button type="submit" class="btn-submit" id="submitBtn">
+      {{ "Verify and Login" if purpose == "login" else "Verify Account" }}
+    </button>
+  </form>
+
+  <div class="resend-section">
+    <div id="timerDisplay">Resend OTP in <strong id="timerCount">60</strong> seconds</div>
+    <button class="resend-btn hidden" id="resendBtn" onclick="resendCode()">Resend OTP</button>
+  </div>
+
+  <p class="switch-link" style="margin-top:20px">
+    <a href="{{ url_for('login') }}">Back to Login</a>
+  </p>
+
+</div>
+
+<script>
+  const cells = document.querySelectorAll(".otp-cell");
+  cells.forEach((cell, idx) => {
+    cell.addEventListener("keydown", function(e) {
+      if (e.key === "Backspace") { this.value = ""; if (idx > 0) cells[idx-1].focus(); }
+    });
+    cell.addEventListener("input", function() {
+      this.value = this.value.replace(/[^0-9]/g,"").slice(-1);
+      if (this.value && idx < cells.length-1) cells[idx+1].focus();
+    });
+    cell.addEventListener("paste", function(e) {
+      e.preventDefault();
+      const txt = (e.clipboardData||window.clipboardData).getData("text").replace(/\D/g,"");
+      [...txt.slice(0,6)].forEach((ch,i) => { if (cells[i]) cells[i].value = ch; });
+      cells[Math.min(txt.length,5)].focus();
+    });
+  });
+  cells[0].focus();
+
+  function showAlert(msg, type) {
+    const box = document.getElementById("alertBox");
+    document.getElementById("alertIcon").textContent = type === "success" ? "✓" : "!";
+    document.getElementById("alertMsg").textContent  = msg;
+    box.className = "alert-box " + type;
+  }
+
+  document.getElementById("otpForm").addEventListener("submit", async function(e) {
+    e.preventDefault();
+    const code = [...cells].map(c => c.value).join("");
+    if (code.length < 6) { showAlert("Please enter all 6 digits.", "error"); return; }
+
+    const btn = document.getElementById("submitBtn");
+    btn.disabled = true; btn.textContent = "Verifying...";
+
+    try {
+      const fd   = new FormData(this);
+      const res  = await fetch("/verify-otp", { method: "POST", body: fd });
+      const data = await res.json();
+      if (data.status === "error") {
+        showAlert(data.message, "error");
+        cells.forEach(c => { c.classList.add("otp-error"); c.value = ""; });
+        setTimeout(() => cells.forEach(c => c.classList.remove("otp-error")), 600);
+        cells[0].focus();
+      } else {
+        showAlert(data.message, "success");
+        setTimeout(() => window.location.href = data.redirect, 1200);
+      }
+    } catch {
+      showAlert("Network error. Please try again.", "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "{{ 'Verify and Login' if purpose == 'login' else 'Verify Account' }}";
+    }
+  });
+
+  let secs = 60;
+  const timerEl  = document.getElementById("timerCount");
+  const timerDiv = document.getElementById("timerDisplay");
+  const resendBtn= document.getElementById("resendBtn");
+
+  const cd = setInterval(() => {
+    secs--; timerEl.textContent = secs;
+    if (secs <= 0) { clearInterval(cd); timerDiv.classList.add("hidden"); resendBtn.classList.remove("hidden"); }
+  }, 1000);
+
+  async function resendCode() {
+    resendBtn.disabled = true; resendBtn.textContent = "Sending...";
+    try {
+      const res  = await fetch("/resend-otp", { method: "POST" });
+      const data = await res.json();
+      showAlert(data.message, data.status === "success" ? "success" : "error");
+      if (data.status === "success") {
+        resendBtn.classList.add("hidden"); timerDiv.classList.remove("hidden");
+        secs = 60; timerEl.textContent = 60;
+        const cd2 = setInterval(() => {
+          secs--; timerEl.textContent = secs;
+          if (secs <= 0) {
+            clearInterval(cd2);
+            timerDiv.classList.add("hidden");
+            resendBtn.classList.remove("hidden");
+            resendBtn.disabled = false; resendBtn.textContent = "Resend OTP";
+          }
+        }, 1000);
+      }
+    } catch { showAlert("Network error.", "error"); resendBtn.disabled = false; }
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+STEP 1:
+Install XAMPP and start Apache + MySQL
+
+STEP 2:
+Open phpMyAdmin
+Create database using database.sql
+
+STEP 3:
+Install requirements
+
+pip install -r requirements.txt
+
+STEP 4:
+Open email_config.py
+
+Add:
+
+SENDER_EMAIL = "yourgmail@gmail.com"
+SENDER_PASSWORD = "your_16_digit_app_password"
+
+STEP 5:
+Run project
+
+python auth.py
+
+STEP 6:
+Register with any Gmail
+
+OTP will go to user's Gmail inbox
+User will verify OTP
+User data will save in MySQL database

@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
+<meta http-equiv="Pragma" content="no-cache"/>
+<meta http-equiv="Expires" content="0"/>
+  <title>House Price Predictor — HousePriceAI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+<body>
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-mark">H</div>
+        <div>
+          <div class="logo-title">HousePricePrediction</div>
+          <div class="logo-sub">House Price Prediction System</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <span class="badge">Random Forest</span>
+        <span class="badge badge-green">XGBoost</span>
+        <span class="badge badge-pink">R² 0.89</span>
+        {% if user %}
+        <div class="user-chip">
+          <div class="user-av">{{ user.full_name[0].upper() }}</div>
+          <span class="user-nm">{{ user.full_name }}</span>
+          <a href="{{ url_for('logout') }}" class="logout-link">Logout</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero">
+    <h2>Get Accurate House Price Estimates in Seconds</h2>
+    <p>Enter property details below. Our XGBoost model predicts the market price instantly with a confidence range.</p>
+    <div class="stats-row">
+      <div class="stat"><span class="stat-n">545</span><span class="stat-l">Training Samples</span></div>
+      <div class="stat"><span class="stat-n">5</span><span class="stat-l">ML Models</span></div>
+      <div class="stat"><span class="stat-n">89%</span><span class="stat-l">Accuracy</span></div>
+      <div class="stat"><span class="stat-n">15</span><span class="stat-l">Features</span></div>
+    </div>
+  </section>
+
+  <!-- MAIN -->
+  <main class="main-grid">
+
+    <!-- Form -->
+    <section class="card form-card">
+      <div class="card-title">Property Details</div>
+
+      <form id="predictionForm">
+
+        <div class="form-group">
+          <label for="area">Total Area (sq. ft.)</label>
+          <input type="number" id="area" name="area" value="3500"
+                 min="500" max="20000" step="50" required/>
+          <span class="hint">Typical range: 1,650 to 16,000</span>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="bedrooms">Bedrooms</label>
+            <select id="bedrooms" name="bedrooms">
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3" selected>3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+              <option value="6">6</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="bathrooms">Bathrooms</label>
+            <select id="bathrooms" name="bathrooms">
+              <option value="1">1</option>
+              <option value="2" selected>2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="stories">Stories / Floors</label>
+            <select id="stories" name="stories">
+              <option value="1">1</option>
+              <option value="2" selected>2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="parking">Parking Spots</label>
+            <select id="parking" name="parking">
+              <option value="0">0</option>
+              <option value="1">1</option>
+              <option value="2" selected>2</option>
+              <option value="3">3</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section-sub">Property Features</div>
+        <div class="toggle-grid">
+          <label class="toggle-item">
+            <input type="checkbox" name="mainroad" value="yes" checked/>
+            <span class="toggle-btn">Main Road Access</span>
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" name="guestroom" value="yes"/>
+            <span class="toggle-btn">Guest Room</span>
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" name="basement" value="yes"/>
+            <span class="toggle-btn">Basement</span>
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" name="hotwaterheating" value="yes"/>
+            <span class="toggle-btn">Hot Water Heating</span>
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" name="airconditioning" value="yes" checked/>
+            <span class="toggle-btn">Air Conditioning</span>
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" name="prefarea" value="yes"/>
+            <span class="toggle-btn">Preferred Area</span>
+          </label>
+        </div>
+
+        <div class="form-group mt-1">
+          <label for="furnishingstatus">Furnishing Status</label>
+          <select id="furnishingstatus" name="furnishingstatus">
+            <option value="furnished">Fully Furnished</option>
+            <option value="semi-furnished" selected>Semi-Furnished</option>
+            <option value="unfurnished">Unfurnished</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn-predict" id="predictBtn">
+          Predict Price
+        </button>
+      </form>
+    </section>
+
+    <!-- Right side -->
+    <aside class="result-panel">
+
+      <div class="card result-card" id="resultCard">
+        <div class="result-placeholder" id="resultPlaceholder">
+          <span class="placeholder-hl">?</span>
+          <p>Fill in the property details and click <strong>Predict Price</strong> to get an estimate.</p>
+        </div>
+        <div class="result-content hidden" id="resultContent">
+          <p class="result-label">Estimated Market Price</p>
+          <p class="result-price" id="resultPrice">0</p>
+          <div class="result-range">
+            <div class="range-item">
+              <span class="range-label">Low Estimate</span>
+              <span class="range-val" id="rangeLow">—</span>
+            </div>
+            <div class="range-div">—</div>
+            <div class="range-item">
+              <span class="range-label">High Estimate</span>
+              <span class="range-val" id="rangeHigh">—</span>
+            </div>
+          </div>
+          <div class="conf-note">Confidence range: plus or minus 15%</div>
+        </div>
+      </div>
+
+      <div class="card summary-card" id="summaryCard" style="display:none">
+        <div class="card-title">Property Summary</div>
+        <ul class="summary-list" id="summaryList"></ul>
+      </div>
+
+      <div class="card info-card">
+        <div class="card-title">How It Works</div>
+        <ol class="steps-list">
+          <li><strong>Data Collection</strong>545 real housing records used</li>
+          <li><strong>Preprocessing</strong>Encoding, scaling, feature engineering</li>
+          <li><strong>Model Training</strong>5 ML algorithms compared</li>
+          <li><strong>XGBoost Selected</strong>Best R² via cross-validation</li>
+          <li><strong>Prediction</strong>Real-time result via Flask API</li>
+        </ol>
+      </div>
+
+      <div class="card model-card">
+        <div class="card-title">Model Comparison</div>
+        <div class="model-table">
+          <div class="model-row header-row"><span>Model</span><span>R2</span><span>RMSE</span></div>
+          <div class="model-row"><span>Linear Reg.</span><span>0.67</span><span>1.2M</span></div>
+          <div class="model-row"><span>Ridge Reg.</span><span>0.67</span><span>1.2M</span></div>
+          <div class="model-row"><span>Lasso Reg.</span><span>0.65</span><span>1.3M</span></div>
+          <div class="model-row"><span>Random Forest</span><span>0.87</span><span>0.8M</span></div>
+          <div class="model-row best-row"><span>XGBoost</span><span>0.89</span><span>0.75M</span></div>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <footer class="footer">
+    <p>HousePriceprediction— House Price Prediction System</p>
+    <p>Algorithms: Linear Regression · Ridge · Lasso · Random Forest · XGBoost</p>
+  </footer>
+
+  <script>
+    const form = document.getElementById("predictionForm");
+    const btn  = document.getElementById("predictBtn");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      btn.disabled    = true;
+      btn.textContent = "Predicting...";
+
+      const fd = new FormData(form);
+      ["mainroad","guestroom","basement","hotwaterheating","airconditioning","prefarea"].forEach(f => {
+        if (!fd.has(f)) fd.set(f, "no");
+      });
+
+      try {
+        const res  = await fetch("/predict", { method: "POST", body: fd });
+        const data = await res.json();
+        if (data.status === "success") {
+          showResult(data);
+          showSummary(data.input);
+        } else {
+          alert("Error: " + data.error);
+        }
+      } catch (err) {
+        alert("Network error: " + err.message);
+      } finally {
+        btn.disabled    = false;
+        btn.textContent = "Predict Price";
+      }
+    });
+
+    function fmt(n) {
+      return "Rs. " + Number(n).toLocaleString("en-PK", { maximumFractionDigits: 0 });
+    }
+
+    function showResult(data) {
+      document.getElementById("resultPlaceholder").classList.add("hidden");
+      document.getElementById("resultContent").classList.remove("hidden");
+      document.getElementById("resultPrice").textContent = fmt(data.predicted);
+      document.getElementById("rangeLow").textContent    = fmt(data.lower_bound);
+      document.getElementById("rangeHigh").textContent   = fmt(data.upper_bound);
+      const card = document.getElementById("resultCard");
+      card.classList.add("pulse");
+      setTimeout(() => card.classList.remove("pulse"), 600);
+    }
+
+    function showSummary(input) {
+      document.getElementById("summaryCard").style.display = "block";
+      const labels = {
+        area:"Area (sq.ft)", bedrooms:"Bedrooms", bathrooms:"Bathrooms",
+        stories:"Stories", parking:"Parking", mainroad:"Main Road",
+        guestroom:"Guest Room", basement:"Basement",
+        hotwaterheating:"Hot Water", airconditioning:"AC",
+        prefarea:"Preferred Area", furnishingstatus:"Furnishing"
+      };
+      document.getElementById("summaryList").innerHTML =
+        Object.entries(input).map(([k,v]) =>
+          `<li class="summary-item"><span class="s-key">${labels[k]||k}</span><span class="s-val">${v}</span></li>`
+        ).join("");
+    }
+  </script>
+
+</body>
+</html>

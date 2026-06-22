@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+  <title>Login — House Price Prediction System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='auth.css') }}"/>
+</head>
+<script>
+  window.history.forward();
+  function noBack() {
+    window.history.forward();
+  }
+  window.onload = noBack;
+  window.onpageshow = function(evt) {
+    if (evt.persisted) noBack();
+  }
+  window.onunload = function() {};
+</script>
+<body class="single-page">
+
+<div class="single-box">
+
+  <div class="single-brand">
+    <div class="s-logo">H</div>
+    <div>
+      <div class="s-name">House Price Prediction System</div>
+    </div>
+  </div>
+
+  <h2 class="single-title">Welcome Back</h2>
+  <p class="single-subtitle">Sign in to continue to the prediction dashboard</p>
+
+  <div class="alert-box hidden" id="alertBox">
+    <div class="alert-icon" id="alertIcon">!</div>
+    <span id="alertMsg"></span>
+  </div>
+
+  <form id="loginForm" novalidate>
+
+    <div class="field-group">
+      <label class="field-label">Email Address</label>
+      <input type="email" name="email" id="emailInput"
+             class="field-input"
+             placeholder="Enter your email address"
+             autocomplete="email" required/>
+      <div class="field-error" id="emailError"></div>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">Password</label>
+      <div class="pass-wrap">
+        <input type="password" name="password" id="passInput"
+               class="field-input"
+               placeholder="Enter your password"
+               autocomplete="current-password" required/>
+        <button type="button" class="pass-toggle" onclick="togglePass()">Show</button>
+      </div>
+      <div class="field-error" id="passError"></div>
+    </div>
+
+    <button type="submit" class="btn-submit" id="submitBtn">
+      Login
+    </button>
+
+  </form>
+
+  <div class="divider"><span>or</span></div>
+
+  <p class="switch-link">
+    Don't have an account?
+    <a href="{{ url_for('register') }}">Create Account</a>
+  </p>
+
+</div>
+
+<script>
+  function togglePass() {
+    const inp = document.getElementById("passInput");
+    const btn = inp.nextElementSibling;
+    inp.type = inp.type === "password" ? "text" : "password";
+    btn.textContent = inp.type === "password" ? "Show" : "Hide";
+  }
+
+  function showAlert(msg, type) {
+    const box = document.getElementById("alertBox");
+    document.getElementById("alertIcon").textContent = type === "success" ? "✓" : "!";
+    document.getElementById("alertMsg").textContent  = msg;
+    box.className = "alert-box " + type;
+  }
+
+  document.getElementById("loginForm").addEventListener("submit", async function(e) {
+    e.preventDefault();
+    document.getElementById("emailError").textContent = "";
+    document.getElementById("passError").textContent  = "";
+
+    const email = document.getElementById("emailInput").value.trim();
+    const pass  = document.getElementById("passInput").value;
+
+    if (!email) { document.getElementById("emailError").textContent = "Email is required."; return; }
+    if (!pass)  { document.getElementById("passError").textContent  = "Password is required."; return; }
+
+    const btn = document.getElementById("submitBtn");
+    btn.disabled = true; btn.textContent = "Please wait...";
+
+    try {
+      const fd   = new FormData(this);
+      const res  = await fetch("/login", { method: "POST", body: fd });
+      const data = await res.json();
+      if (data.status === "error") {
+        showAlert(data.message, "error");
+      } else if (data.status === "otp_sent") {
+        showAlert(data.message, "success");
+        setTimeout(() => window.location.href = data.redirect, 1400);
+      }
+    } catch {
+      showAlert("Network error. Please try again.", "error");
+    } finally {
+      btn.disabled = false; btn.textContent = "Login";
+    }
+  });
+</script>
+</body>
+</html>
